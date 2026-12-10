@@ -106,11 +106,13 @@ def exceeds_estimated_scan_rows(
     if len(statements) != 1 or statements[0].get_type() != "SELECT":
         raise ValueError("Expected one SELECT statement")
 
-    # EXPLAIN (without ANALYZE) plans the query without running it.
+    # EXPLAIN (without ANALYZE) plans the query without running it. The validated
+    # statement goes to the driver directly, because text() reads a ``:name`` inside
+    # a string literal as a bind parameter.
     with engine.begin() as connection:
         connection.execute(text("SET TRANSACTION READ ONLY"))
-        plan_data = connection.execute(
-            text(f"EXPLAIN (FORMAT JSON) {sql}")
+        plan_data = connection.exec_driver_sql(
+            f"EXPLAIN (FORMAT JSON) {sql}"
         ).scalar_one()
 
     if isinstance(plan_data, str):

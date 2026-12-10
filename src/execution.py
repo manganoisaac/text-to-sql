@@ -24,7 +24,12 @@ def execute_readonly_sql(
     readonly_engine: Engine,
     row_limit: int = 1000,
 ) -> SQLExecutionResult:
-    """Run one SELECT, return capped results and its EXPLAIN plan, then roll back."""
+    """Run one SELECT, return capped results and its EXPLAIN plan, then roll back.
+
+    The statement is already validated above, so it goes to the driver as-is. It is
+    never wrapped in ``text()``: SQLAlchemy reads ``:name`` as a bind parameter even
+    inside a string literal, so ``status = ':pending'`` used to fail every time.
+    """
     if row_limit < 1:
         raise ValueError("row_limit must be at least 1")
     statements = sqlparse.parse(sql)
@@ -35,17 +40,17 @@ def execute_readonly_sql(
         transaction = connection.begin()
         try:
             connection.execute(text("SET TRANSACTION READ ONLY"))
-            explain_data = connection.execute(
-                text(f"EXPLAIN (FORMAT JSON) {sql}")
+            explain_data = connection.exec_driver_sql(
+                f"EXPLAIN (FORMAT JSON) {sql}"
             ).scalar_one()
             if isinstance(explain_data, str):
                 explain_data = json.loads(explain_data)
             explain_plan = explain_data[0]
 
             start_time = perf_counter()
-            result = connection.execution_options(stream_results=True).execute(
-                text(sql)
-            )
+            result = connection.execution_options(
+                stream_results=True
+            ).exec_driver_sql(sql)
             columns = list(result.keys())
             raw_results = [
                 dict(row._mapping) for row in result.fetchmany(row_limit)

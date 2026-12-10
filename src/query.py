@@ -28,6 +28,7 @@ from safety import (
     is_valid_sql,
     subquery_depth_within_limit,
 )
+from schema_cache import load_schema_snapshot
 
 
 class QueryResult(TypedDict):
@@ -145,8 +146,8 @@ def query_handler(user_query: str, conversation_id: str) -> QueryResponse:
     project_root, engine = _database_engine()
     config = {"configurable": {"thread_id": conversation_id}}
     try:
-        index = InMemorySchemaIndex.from_file(
-            project_root / "schema_context.json",
+        index = InMemorySchemaIndex(
+            load_schema_snapshot(project_root / "schema_context.json").payload,
             embedder=FakeEmbedder(),
         )
         prompt = build_user_prompt(user_query, index, engine)

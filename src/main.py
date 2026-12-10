@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
@@ -14,6 +12,7 @@ from query import (
     answer_handler,
     query_handler,
 )
+from schema_cache import load_schema_snapshot
 from src.types import AnswerInput, HistoryItem, QueryInput
 
 
@@ -63,11 +62,7 @@ def answer(conversation_id: str, input: AnswerInput):
 
 @app.get("/v1/schema")
 def schema():
-    return json.loads(
-        (Path(__file__).resolve().parent.parent / "schema_context.json").read_text(
-            encoding="utf-8"
-        )
-    )
+    return load_schema_snapshot().payload
 
 
 @app.get("/v1/history")

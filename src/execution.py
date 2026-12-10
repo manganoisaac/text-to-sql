@@ -15,7 +15,6 @@ from sqlalchemy.engine import Engine
 if TYPE_CHECKING:
     from .types import SQLExecutionResult
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
